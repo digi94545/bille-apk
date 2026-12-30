@@ -1,0 +1,27 @@
+name: Attach release APK
+on:
+  push:
+    paths:
+      - .github/workflows/attach-apk.yml
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and check APK
+        run: |
+          curl -fsSL --retry 4 --retry-delay 3 -o Bille.apk "https://tmpfiles.org/dl/1798665842.95b44e70055d911d/wze2wFDe45tq/bille.apk"
+          test "$(stat -c%s Bille.apk)" = "1761394"
+          echo "62d104b21f1313a9375f1146b4343a69101d5b5afc6e5aa3d7d786568edcf228  Bille.apk" | sha256sum -c -
+      - name: Attach APK to v1.8 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @Bille.apk \
+            "https://uploads.github.com/repos/digi94545/bille-apk/releases/504522655/assets?name=Bille.apk&label=Bille%201.8%20APK%20for%20Android%208%2B"
