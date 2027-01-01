@@ -1,0 +1,36 @@
+name: Sync root Bille.apk
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[sync-apk]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download v1.12 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/apk
+          gh release download v1.12 --pattern Bille.apk --dir /tmp/apk --clobber --repo "${{ github.repository }}"
+      - name: Check APK
+        run: |
+          test "$(stat -c%s /tmp/apk/Bille.apk)" = "1794247"
+          echo "e2f63a52767cdc04adb4fd389b3ab24ebcd941fc1e58b7df759446789a2071ce  /tmp/apk/Bille.apk" | sha256sum -c -
+      - name: Commit new Bille.apk
+        run: |
+          cp /tmp/apk/Bille.apk Bille.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Bille.apk
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git commit -m "Update Bille.apk to v1.12"
+          git push
