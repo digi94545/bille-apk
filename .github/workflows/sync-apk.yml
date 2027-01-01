@@ -1,0 +1,23 @@
+name: Sync APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download latest release APK
+        run: curl -fsSL -o Bille.apk https://github.com/digi94545/bille-apk/releases/latest/download/Bille.apk
+      - name: Commit APK if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Bille.apk
+          if git diff --cached --quiet; then
+            echo "Already up to date"
+          else
+            git commit -m "Sync root Bille.apk to v1.13"
+            git push
+          fi
